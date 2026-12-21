@@ -1,25 +1,24 @@
-#ifndef BENCHMARK_RESULT_H
-#define BENCHMARK_RESULT_H
+#ifndef CORE_BENCHMARK_RESULT_H
+#define CORE_BENCHMARK_RESULT_H
 
-#include <string>
-#include <cstddef>
-#include <vector>
 #include <chrono>
+#include <cstddef>
+#include <string>
+#include <vector>
 
 namespace benchmark {
-    struct BenchmarkCaseResult {
-    std::string name;
+struct BenchmarkCaseResult {
+  std::string name;
 
-    std::size_t iterations;
-    std::size_t samples_count;
+  std::size_t iterations;
 
-    std::vector<std::chrono::nanoseconds> samples;
-  };
+  std::vector<std::chrono::nanoseconds> samples;
+};
 
-  struct BenchmarkResult {
-    std::string name;
-    std::vector<BenchmarkCaseResult> cases;
-  };
-}
+struct BenchmarkResult {
+  std::string name;
+  std::vector<BenchmarkCaseResult> cases;
+};
+}  // namespace benchmark
 
 #endif

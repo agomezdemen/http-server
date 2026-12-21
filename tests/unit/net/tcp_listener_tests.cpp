@@ -24,7 +24,7 @@ namespace platform = server::platform;
 namespace {
 
 // Build a loopback sockaddr for client sockets that connect to test listeners.
-auto loopback_addr(unsigned short port) -> sockaddr_in {
+sockaddr_in loopback_addr(unsigned short port) {
   sockaddr_in addr{};
   addr.sin_family = AF_INET;
   addr.sin_port = htons(port);
@@ -34,7 +34,7 @@ auto loopback_addr(unsigned short port) -> sockaddr_in {
   return addr;
 }
 
-auto connected_client(const net::TcpListener& listener) -> platform::Fd {
+platform::Fd connected_client(const net::TcpListener& listener) {
   // Connect a real client socket so listener.accept() can return immediately.
   platform::Fd client_fd{::socket(AF_INET, SOCK_STREAM, 0)};
   REQUIRE(client_fd.valid());
@@ -97,12 +97,12 @@ TEST_CASE("Accept returns a usable TcpConnection", "[unit][tcp_listener]") {
   REQUIRE(accepted_conn.has_value());
   REQUIRE(accepted_conn->valid());
 
-  const auto bytes_written{accepted_conn->write("x")};
+  const auto bytes_written = accepted_conn->write("x");
   REQUIRE(bytes_written.has_value());
   REQUIRE(*bytes_written == 1);
 
   std::array<char, 2> response{};
-  const auto bytes_read{::read(client_fd.get(), response.data(), 1)};
+  const auto bytes_read = ::read(client_fd.get(), response.data(), 1);
 
   REQUIRE(bytes_read == 1);
   REQUIRE(std::string_view{response.data(), 1} == "x");
@@ -122,19 +122,19 @@ TEST_CASE("Accepted TcpConnection can communicate", "[unit][tcp_listener]") {
   REQUIRE(::write(client_fd.get(), "hello", 5) == 5);
 
   std::array<char, 6> buffer{};
-  const auto bytes_read{accepted_conn->read(std::span<char>{buffer.data(), 5})};
+  const auto bytes_read = accepted_conn->read(std::span<char>{buffer.data(), 5});
 
   REQUIRE(bytes_read.has_value());
   REQUIRE(*bytes_read == 5);
   REQUIRE(std::string_view{buffer.data(), 5} == "hello");
 
   // Accepted connection -> client
-  const auto bytes_written{accepted_conn->write("world")};
+  const auto bytes_written = accepted_conn->write("world");
   REQUIRE(bytes_written.has_value());
   REQUIRE(*bytes_written == 5);
 
   std::array<char, 6> response{};
-  const auto response_read{::read(client_fd.get(), response.data(), 5)};
+  const auto response_read = ::read(client_fd.get(), response.data(), 5);
 
   REQUIRE(response_read == 5);
   REQUIRE(std::string_view{response.data(), 5} == "world");

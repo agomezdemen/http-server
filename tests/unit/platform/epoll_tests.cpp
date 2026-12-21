@@ -1,17 +1,17 @@
-#include "server/platform/epoll.h"
-
-#include <catch2/catch_test_macros.hpp>
+#include <fcntl.h>
+#include <sys/socket.h>
+#include <sys/time.h>
+#include <unistd.h>
 
 #include <array>
+#include <catch2/catch_test_macros.hpp>
 #include <cerrno>
 #include <chrono>
 #include <csignal>
 #include <stdexcept>
 #include <system_error>
-#include <fcntl.h>
-#include <sys/socket.h>
-#include <sys/time.h>
-#include <unistd.h>
+
+#include "server/platform/epoll.h"
 
 namespace platform = server::platform;
 using namespace std::chrono_literals;
@@ -42,7 +42,7 @@ volatile std::sig_atomic_t signal_writer = -1;
 extern "C" void on_alarm(int) {
   const int saved_errno = errno;
   signal_count = signal_count + 1;
-  if (signal_count == ready_after) {
+  if(signal_count == ready_after) {
     const char byte = 'x';
     const auto ignored = ::write(signal_writer, &byte, 1);
     (void)ignored;
@@ -59,13 +59,13 @@ class InterruptTimer {
     struct sigaction action{};
     action.sa_handler = on_alarm;
     ::sigemptyset(&action.sa_mask);
-    if (::sigaction(SIGALRM, &action, &old_action_) == -1) {
+    if(::sigaction(SIGALRM, &action, &old_action_) == -1) {
       throw std::system_error(errno, std::generic_category(), "sigaction");
     }
     itimerval timer{};
     timer.it_value.tv_usec = 10000;
     timer.it_interval.tv_usec = 10000;
-    if (::setitimer(ITIMER_REAL, &timer, &old_timer_) == -1) {
+    if(::setitimer(ITIMER_REAL, &timer, &old_timer_) == -1) {
       const int error = errno;
       ::sigaction(SIGALRM, &old_action_, nullptr);
       throw std::system_error(error, std::generic_category(), "setitimer");
@@ -172,7 +172,8 @@ TEST_CASE("Epoll wait respects a one element buffer with multiple ready sockets"
   REQUIRE((events[0].events & EPOLLIN) != 0);
   epoll.remove(first_ready);
   REQUIRE(epoll.wait(events, 100) == 1);
-  REQUIRE(events[0].data.fd == (first_ready == first.reader.get() ? second.reader.get() : first.reader.get()));
+  REQUIRE(events[0].data.fd ==
+          (first_ready == first.reader.get() ? second.reader.get() : first.reader.get()));
   REQUIRE((events[0].events & EPOLLIN) != 0);
 }
 

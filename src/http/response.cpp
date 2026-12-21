@@ -1,38 +1,33 @@
 #include "server/http/response.h"
 
 #include <string>
+#include <utility>
 
 namespace server::http {
 
-Response::Response(Status status, Version version)
-    : headers_{}, body_{}, status_{status}, version_{version} {}
+Response::Response(Status status, Version version) : status_{status}, version_{version} {}
 
-auto Response::set_header(std::string name, std::string value) -> void {
-  // Header names are treated as exact matches for now.
-  for (auto& header : headers_) {
-    if (header.name == name) {
-      header.value = value;
-      return;
-    }
-  }
-
-  headers_.push_back(Header{.name = std::move(name), .value = std::move(value)});
+void Response::set_header(std::string name, std::string value) {
+  headers_.set(Header{std::move(name), std::move(value)});
 }
 
-auto Response::set_body(std::string body) -> void { body_ = std::move(body); }
+void Response::set_body(std::string body) { body_ = std::move(body); }
 
-auto Response::to_string() const -> std::string {
-  auto response{std::string{}};
+std::string Response::to_string() const {
+  std::string response;
 
   // Serialize the start line first, followed by user headers and body metadata.
   response += server::http::to_string(version_);
   response += ' ';
-  response += std::to_string(static_cast<int>(status_));
+  response += std::to_string(status_code(status_));
   response += ' ';
   response.append(server::http::to_string(status_));
   response += "\r\n";
 
-  for (const auto& header : headers_) {
+  for(const auto& header : headers_.entries()) {
+    if(header_name_equal(header.name, "Content-Length")) {
+      continue;
+    }
     response += header.name;
     response += ": ";
     response += header.value;

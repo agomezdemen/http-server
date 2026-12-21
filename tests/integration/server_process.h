@@ -1,30 +1,20 @@
-#ifndef SERVER_PROCESS_H
-#define SERVER_PROCESS_H
-
+#ifndef INTEGRATION_SERVER_PROCESS_H
+#define INTEGRATION_SERVER_PROCESS_H
 #include <sys/types.h>
-#include <filesystem>
+
 #include <cstdint>
-#include <chrono>
 
 namespace test::integration {
-  class ServerProcess {
-  private:
-    pid_t pid_{-1};
-    std::uint16_t port_;
+class ServerProcess {
+  pid_t pid_ = -1;
+  int output_ = -1;
 
-    auto can_connect_to_server() const -> bool;
-  public:
-    ServerProcess(const std::filesystem::path& executable, std::uint16_t port);
-    ~ServerProcess();
-
-    ServerProcess(const ServerProcess&) = delete;
-    auto operator=(const ServerProcess&) -> ServerProcess& = delete;
-
-    ServerProcess(ServerProcess&&) = delete;
-    auto operator=(ServerProcess&&) -> ServerProcess& = delete;
-
-    auto wait_until_ready(std::chrono::milliseconds timeout) -> bool;
-  };
-}
-
+ public:
+  explicit ServerProcess(const char* executable);
+  ~ServerProcess();
+  ServerProcess(const ServerProcess&) = delete;
+  ServerProcess& operator=(const ServerProcess&) = delete;
+  std::uint16_t wait_for_port() const;
+};
+}  // namespace test::integration
 #endif

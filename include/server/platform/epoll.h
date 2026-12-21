@@ -1,29 +1,30 @@
-#ifndef EPOLL_H
-#define EPOLL_H
+#ifndef SERVER_PLATFORM_EPOLL_H
+#define SERVER_PLATFORM_EPOLL_H
+
+#include <sys/epoll.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <span>
 
 #include "server/platform/fd.h"
 
-#include <span>
-#include <cstdint>
-#include <cstddef>
-#include <sys/epoll.h>
-
 namespace server::platform {
 
-  class Epoll {
-  private:
-    Fd fd_;
+class Epoll {
+ private:
+  Fd fd_;
 
-  public:
-    Epoll();
+ public:
+  Epoll();
 
-    auto add(int fd, std::uint32_t events) -> void;
-    auto modify(int fd, std::uint32_t events) -> void;
-    auto remove(int fd) -> void;
+  void add(int fd, std::uint32_t events);
+  void modify(int fd, std::uint32_t events);
+  void remove(int fd);
 
-    auto wait(std::span<epoll_event> events, int timeout_ms = -1) -> std::size_t;
-  };
+  std::size_t wait(std::span<epoll_event> events, int timeout_ms = -1);
+};
 
-}
+}  // namespace server::platform
 
 #endif

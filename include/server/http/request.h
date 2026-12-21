@@ -1,37 +1,35 @@
-#ifndef HTTP_REQUEST_H
-#define HTTP_REQUEST_H
+#ifndef SERVER_HTTP_REQUEST_H
+#define SERVER_HTTP_REQUEST_H
 
+#include <span>
 #include <string>
 #include <string_view>
-#include <vector>
-#include <span>
 
-#include "server/http/http_types.h"
+#include "server/http/headers.h"
 
 namespace server::http {
 // Stores the structured pieces of an HTTP request once parsing is complete.
 class Request {
  private:
-  std::vector<Header> headers_;
+  Headers headers_;
   std::string body_;
-  RequestLine request_line_; 
+  RequestLine request_line_;
 
  public:
   explicit Request(Method method, std::string target, Version version) noexcept;
   explicit Request(RequestLine request_line) noexcept;
 
-  auto set_header(std::string name, std::string value) -> void;
-  auto set_header(Header header) -> void;
-  auto set_body(std::string body) -> void;
-  [[nodiscard]] auto get_headers() const noexcept -> std::span<const Header>;
-  [[nodiscard]] auto get_target() const noexcept -> std::string_view;
-  [[nodiscard]] auto get_path() const noexcept -> std::string_view;
-  [[nodiscard]] auto get_query() const noexcept -> std::string_view;
-  [[nodiscard]] auto get_body() const noexcept -> std::string_view;
-  [[nodiscard]] auto get_method() const noexcept -> Method;
-  [[nodiscard]] auto get_version() const noexcept -> Version;
-
-  };
+  void set_header(std::string name, std::string value);
+  void set_header(Header header);
+  void set_body(std::string body);
+  [[nodiscard]] std::span<const Header> get_headers() const noexcept;
+  [[nodiscard]] std::string_view get_target() const noexcept;
+  [[nodiscard]] std::string_view get_path() const noexcept;
+  [[nodiscard]] std::string_view get_query() const noexcept;
+  [[nodiscard]] std::string_view get_body() const noexcept;
+  [[nodiscard]] Method get_method() const noexcept;
+  [[nodiscard]] Version get_version() const noexcept;
+};
 }  // namespace server::http
 
 #endif

@@ -1,8 +1,8 @@
-#ifndef TCP_CONNECTION_H
-#define TCP_CONNECTION_H
+#ifndef SERVER_NET_TCP_CONNECTION_H
+#define SERVER_NET_TCP_CONNECTION_H
 
-#include <span>
 #include <optional>
+#include <span>
 #include <string_view>
 
 #include "server/net/endpoint.h"
@@ -10,31 +10,32 @@
 
 namespace server::net {
 
-// Owns one accepted stream socket and exposes blocking read/write operations.
+// Owns one accepted stream socket. A missing result means the operation would block.
+// A zero-byte read means EOF. Other socket errors throw std::system_error.
 class TcpConnection {
  private:
-  Endpoint peer_;  // Connected peer address.
-  platform::Fd cfd_;         // Connected socket descriptor.
+  Endpoint peer_;     // Connected peer address.
+  platform::Fd cfd_;  // Connected socket descriptor.
 
  public:
   TcpConnection(platform::Fd cfd, Endpoint peer);
 
   TcpConnection(const TcpConnection&) = delete;
-  auto operator=(const TcpConnection&) -> TcpConnection& = delete;
+  TcpConnection& operator=(const TcpConnection&) = delete;
 
   TcpConnection(TcpConnection&&) noexcept = default;
-  auto operator=(TcpConnection&&) noexcept -> TcpConnection& = default;
+  TcpConnection& operator=(TcpConnection&&) noexcept = default;
 
   ~TcpConnection() noexcept = default;
 
-  auto read(std::span<char> buffer) -> std::optional<std::size_t>;
-  auto write(std::string_view data) -> std::optional<std::size_t>;
+  std::optional<std::size_t> read(std::span<char> buffer);
+  std::optional<std::size_t> write(std::string_view data);
 
-  auto fd() const noexcept -> int;
-  auto peer_endpoint() const noexcept -> const Endpoint&;
-  auto valid() const noexcept -> bool;
+  int fd() const noexcept;
+  const Endpoint& peer_endpoint() const noexcept;
+  bool valid() const noexcept;
 };
 
 }  // namespace server::net
 
-#endif  // !TCP_CONNECTION_H
+#endif

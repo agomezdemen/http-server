@@ -1,99 +1,69 @@
-#include "server_process.h"
+#include "integration/server_process.h"
 
-#include <arpa/inet.h>
-#include <cerrno>
-#include <chrono>
-#include <csignal>
-#include <string>
-#include <system_error>
-#include <sys/socket.h>
+#include <poll.h>
 #include <sys/wait.h>
-#include <thread>
 #include <unistd.h>
 
+#include <cerrno>
+#include <charconv>
+#include <csignal>
+#include <stdexcept>
+#include <string_view>
+#include <system_error>
+
 namespace test::integration {
-  ServerProcess::ServerProcess(const std::filesystem::path& executable, std::uint16_t port)
-    : port_{port} {
-    const auto executable_string{executable.native()};
-    const auto port_string{std::to_string(port_)};
-
-    pid_ = ::fork();
-
-    if(pid_ == -1)
-      throw std::system_error{errno, std::generic_category(), "fork failed"};
-
-    if(pid_ == 0) {
-      ::execl(executable_string.c_str(),
-              executable_string.c_str(),
-              port_string.c_str(),
-              static_cast<char*>(nullptr));
-
-      ::_exit(127);
-    }
+ServerProcess::ServerProcess(const char* executable) {
+  int pipe_fds[2]{};
+  if(::pipe(pipe_fds) == -1) {
+    throw std::system_error{errno, std::generic_category(), "pipe"};
   }
-
-  ServerProcess::~ServerProcess() {
-    if(pid_ <= 0)
-      return;
-
-    ::kill(pid_, SIGTERM);
-
-    while(::waitpid(pid_, nullptr, 0) == -1) {
-      if(errno != EINTR)
-        break;
+  pid_ = ::fork();
+  if(pid_ == 0) {
+    ::close(pipe_fds[0]);
+    if(::dup2(pipe_fds[1], STDOUT_FILENO) == -1) {
+      ::_exit(126);
     }
-
-    pid_ = -1;
+    ::close(pipe_fds[1]);
+    ::execl(executable, executable, "0", static_cast<char*>(nullptr));
+    ::_exit(127);
   }
-
-  auto ServerProcess::wait_until_ready(std::chrono::milliseconds timeout) -> bool {
-    const auto deadline{std::chrono::steady_clock::now() + timeout};
-
-    while(std::chrono::steady_clock::now() < deadline) {
-      int status{};
-      const auto result{::waitpid(pid_, &status, WNOHANG)};
-
-      if(result == pid_) {
-        pid_ = -1;
-        return false;
-      }
-
-      if(result == -1) {
-        if(errno == EINTR)
-          continue;
-
-        pid_ = -1;
-        return false;
-      }
-
-      if(can_connect_to_server())
-        return true;
-
-      std::this_thread::sleep_for(std::chrono::milliseconds{10});
-    }
-
-    return false;
+  const int error = errno;
+  ::close(pipe_fds[1]);
+  if(pid_ == -1) {
+    ::close(pipe_fds[0]);
+    throw std::system_error{error, std::generic_category(), "fork"};
   }
-
-  auto ServerProcess::can_connect_to_server() const -> bool {
-    const auto fd{::socket(AF_INET, SOCK_STREAM, 0)};
-    if(fd == -1)
-      return false;
-
-    sockaddr_in address{};
-    address.sin_family = AF_INET;
-    address.sin_port = htons(port_);
-
-    if(::inet_pton(AF_INET, "127.0.0.1", &address.sin_addr) != 1) {
-      ::close(fd);
-      return false;
-    }
-
-    const auto result{::connect(fd,
-                                reinterpret_cast<const sockaddr*>(&address),
-                                sizeof(address))};
-
-    ::close(fd);
-    return result == 0;
-  }
+  output_ = pipe_fds[0];
 }
+
+ServerProcess::~ServerProcess() {
+  ::kill(pid_, SIGTERM);
+  while(::waitpid(pid_, nullptr, 0) == -1 && errno == EINTR) {
+  }
+  ::close(output_);
+}
+
+std::uint16_t ServerProcess::wait_for_port() const {
+  pollfd descriptor{output_, POLLIN, 0};
+  if(::poll(&descriptor, 1, 2000) <= 0) {
+    throw std::runtime_error{"server startup timed out"};
+  }
+  char buffer[128]{};
+  const auto size = ::read(output_, buffer, sizeof(buffer));
+  if(size <= 0) {
+    throw std::runtime_error{"server exited before listening"};
+  }
+  std::string_view message{buffer, static_cast<std::size_t>(size)};
+  constexpr std::string_view prefix = "Listening on 127.0.0.1:";
+  if(!message.starts_with(prefix)) {
+    throw std::runtime_error{"unexpected startup message"};
+  }
+  message.remove_prefix(prefix.size());
+  std::uint16_t port = 0;
+  const auto [end, error] = std::from_chars(message.data(), message.data() + message.size(), port);
+  if(error != std::errc{} || port == 0 || end == message.data() + message.size() || *end != '\n') {
+    throw std::runtime_error{"invalid server port"};
+  }
+  return port;
+}
+}  // namespace test::integration

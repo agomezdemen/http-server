@@ -1,16 +1,17 @@
-#ifndef TCP_LISTENER_H
-#define TCP_LISTENER_H
+#ifndef SERVER_NET_TCP_LISTENER_H
+#define SERVER_NET_TCP_LISTENER_H
+#include <sys/socket.h>
+
+#include <optional>
+
 #include "server/net/endpoint.h"
 #include "server/net/tcp_connection.h"
 #include "server/platform/fd.h"
 
-#include <optional>
-#include <sys/socket.h>
-
 namespace server::net {
 
 // Owns a listening TCP socket for one endpoint.
-// Accepted clients are returned as Fd objects so ownership stays explicit.
+// accept() returns a nonblocking TcpConnection or nullopt when the queue is empty.
 class TcpListener {
  private:
   Endpoint ep_;
@@ -20,21 +21,21 @@ class TcpListener {
   explicit TcpListener(Endpoint ep, int backlog = SOMAXCONN);
 
   TcpListener(const TcpListener&) = delete;
-  auto operator=(const TcpListener&) -> TcpListener& = delete;
+  TcpListener& operator=(const TcpListener&) = delete;
   TcpListener(TcpListener&&) noexcept = default;
-  auto operator=(TcpListener&&) noexcept -> TcpListener& = default;
+  TcpListener& operator=(TcpListener&&) noexcept = default;
 
-  auto accept() -> std::optional<TcpConnection>;
+  std::optional<TcpConnection> accept();
 
-  auto fd() const noexcept -> int;
-  auto endpoint() const noexcept -> const Endpoint&;
+  int fd() const noexcept;
+  const Endpoint& endpoint() const noexcept;
 
   // Useful when binding to port 0 and letting the OS pick an open port.
-  auto bound_port() const -> unsigned short;
+  unsigned short bound_port() const;
 
-  auto valid() const noexcept -> bool;
+  bool valid() const noexcept;
 };
 
 }  // namespace server::net
 
-#endif  // !TCP_LISTENER
+#endif

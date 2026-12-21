@@ -13,9 +13,9 @@ Fd::Fd(Fd&& other) noexcept : fd_{other.fd_} {
   other.fd_ = -1;
 }
 
-auto Fd::operator=(Fd&& other) noexcept -> Fd& {
-  if (this != &other) {
-    if (fd_ != -1) {
+Fd& Fd::operator=(Fd&& other) noexcept {
+  if(this != &other) {
+    if(fd_ != -1) {
       ::close(fd_);
     }
 
@@ -27,16 +27,16 @@ auto Fd::operator=(Fd&& other) noexcept -> Fd& {
 }
 
 Fd::~Fd() noexcept {
-  if (fd_ != -1) {
+  if(fd_ != -1) {
     ::close(fd_);
   }
 }
 
-auto Fd::valid() const noexcept -> bool { return (fd_ != -1); }
+bool Fd::valid() const noexcept { return (fd_ != -1); }
 
-auto Fd::get() const noexcept -> int { return fd_; }
+int Fd::get() const noexcept { return fd_; }
 
-auto Fd::release() noexcept -> int {
+int Fd::release() noexcept {
   int fd_copy = fd_;
   fd_ = -1;
   return fd_copy;

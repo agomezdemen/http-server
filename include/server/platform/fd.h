@@ -1,5 +1,5 @@
-#ifndef FD_H
-#define FD_H
+#ifndef SERVER_PLATFORM_FD_H
+#define SERVER_PLATFORM_FD_H
 
 namespace server::platform {
 
@@ -14,16 +14,16 @@ class Fd {
   Fd(Fd&& other) noexcept;
   Fd(const Fd&) = delete;
 
-  auto operator=(const Fd&) -> Fd& = delete;
-  auto operator=(Fd&& other) noexcept -> Fd&;
+  Fd& operator=(const Fd&) = delete;
+  Fd& operator=(Fd&& other) noexcept;
 
   ~Fd() noexcept;
 
-  auto valid() const noexcept -> bool;
-  auto get() const noexcept -> int;
+  bool valid() const noexcept;
+  int get() const noexcept;
 
   // Gives the raw descriptor back to the caller without closing it.
-  auto release() noexcept -> int;
+  int release() noexcept;
 };
 
 }  // namespace server::platform

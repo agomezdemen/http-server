@@ -16,7 +16,7 @@ option(HTTP_ENABLE_LTO "Enable link-time optimization" OFF)
 include(cmake/CompilerWarnings.cmake)
 include(cmake/Sanitizers.cmake)
 
-# Core server code lives in a library so the app, tests, and future benchmarks
+# Core server code lives in a library so the app, tests, and benchmarks
 # can all link the same implementation.
 add_library(server_core
     src/http_server.cpp
@@ -28,9 +28,10 @@ add_library(server_core
     src/net/tcp_listener.cpp
     src/net/tcp_connection.cpp
 
+    src/http/headers.cpp
     src/http/request.cpp
     src/http/response.cpp
-    src/http/parser.cpp
+    src/http/request_parser.cpp
     src/http/request_grammar.cpp
     src/http/router.cpp
 )
@@ -80,7 +81,7 @@ if(HTTP_BUILD_TESTS)
     add_subdirectory(tests/integration)
 endif()
 
-# Benchmarks are kept out of normal builds until the benchmark targets exist.
+# Benchmarks have an optional JSON dependency.
 if(HTTP_BUILD_BENCHMARKS)
     add_subdirectory(benchmarks)
 endif()

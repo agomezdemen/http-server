@@ -1,5 +1,5 @@
-#ifndef ENDPOINT_H
-#define ENDPOINT_H
+#ifndef SERVER_NET_ENDPOINT_H
+#define SERVER_NET_ENDPOINT_H
 
 #include <cstdint>
 #include <string>
@@ -23,4 +23,4 @@ class Endpoint {
 
 }  // namespace server::net
 
-#endif  // !ENDPOINT_H
+#endif
